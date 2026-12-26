@@ -67,13 +67,9 @@
       <button class="link" type="button" id="try" hidden></button>
     </div>
   </section>
-  <div class="response">
-    <span>Would you load it, shorten the context, or choose another model?</span>
-    <div><a href="https://github.com/rishixgamer/slipstream-mac/issues/1">Reply on GitHub</a><span aria-hidden="true"> · </span><a href="mailto:rishihaldar@umass.edu?subject=Slipstream%20calculator%20feedback">Email privately</a></div>
-  </div>
   <details id="compare">
-    <summary>Compare all six models on this Mac</summary>
-    <p id="comparisonSettings"></p>
+    <summary>Compare all six models at these settings</summary>
+    <p><span id="comparisonSettings"></span> · <a href="#ram">Change settings</a></p>
     <table aria-describedby="limits">
       <caption>Estimated margins for Q4_K_M Instruct files</caption>
       <thead><tr><th scope="col">Model</th><th scope="col">Margin</th><th scope="col">Largest window*</th></tr></thead>
@@ -82,6 +78,10 @@
     <p id="limits">* The largest slider setting that leaves at least 512 MiB beyond your reserve. That cushion is a rule of thumb. “Above limit” means the file declares a shorter context than the one you chose.</p>
     <p>Choose a model to try it. If your current context isn’t available, we’ll use the closest lower setting where possible.</p>
   </details>
+  <div class="response">
+    <span>Would you load it, shorten the context, or choose another model?</span>
+    <div><a href="https://github.com/rishixgamer/slipstream-mac/issues/1">Reply on GitHub</a><span aria-hidden="true"> · </span><a href="mailto:rishihaldar@umass.edu?subject=Slipstream%20calculator%20feedback">Email privately</a></div>
+  </div>
   <section class="invite" id="walkthrough">
     <div>
       <h2>Run local models on a Mac?</h2>
