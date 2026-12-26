@@ -1,3 +1,4 @@
+import { profile } from './profile.mjs';
 import { compare } from './compare.mjs';
 import { models, estimate, readGGUF } from './fit.mjs';
 import { contextsFor, reservesFor, ramChoices, parseFragment, fragment } from './scenario.mjs';
@@ -6,10 +7,11 @@ const $ = id => document.getElementById(id);
 const number = n => n.toLocaleString('en-US');
 const mib = n => number(n) + ' MiB';
 const label = n => n % 1024 === 0 ? n / 1024 + 'K' : number(n);
-const fileHint = 'Files stay on your device. We read up to 16 MiB locally.';
+const fileHint = 'Your file stays on this device.';
+const margin = n => mib(Math.abs(n)) + (n < 0 ? ' over budget' : ' left');
 const ram = () => Number($('ram').value);
 const reserve = () => Number($('reserve').value);
-let model = models[0], contexts, copyText, shareURL, generation = 0;
+let model = models[0], contexts, copyText, shareURL, noticeTimer, generation = 0;
 $('model').replaceChildren(...models.map(m => new Option(m.name + ' · Q4_K_M', m.id)));
 for (const size of ramChoices) $('ram').add(new Option(size + ' GiB', size));
 
@@ -39,21 +41,63 @@ function preset(id, target) {
   render();
 }
 function draw(x) {
-  const scale = 500 / Math.max(ram() * 1024, x.total + x.reserve);
-  let pos = 0;
-  for (const [key, value] of Object.entries({weights:x.weights,cache:x.cache,scratch:x.scratch,os:x.reserve})) {
+  for (const [key, value] of Object.entries({weights:x.weights, cache:x.cache, scratch:x.scratch, os:x.reserve})) {
     $(key).textContent = mib(value);
-    const rect = document.querySelector('rect.' + key);
-    rect.setAttribute('x', pos);
-    rect.setAttribute('width', Math.max(0, value * scale - 1));
-    pos += value * scale;
   }
-  $('excess').setAttribute('x', ram() * 1024 * scale);
-  $('excess').setAttribute('width', Math.max(0, -x.headroom * scale));
+  const { columns, capacity, ceiling } = profile(model, ram(), reserve());
+  const chart = $('chart');
+  const focused = chart.contains(document.activeElement);
+  const buttons = columns.map(({ tokens, segments, headroom }, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    const selected = i === +$('ctx').value;
+    const alt = number(tokens) + ' tokens, ' + margin(headroom);
+    button.setAttribute('aria-label', alt);
+    button.setAttribute('aria-pressed', selected);
+    button.title = alt;
+    const plot = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    plot.setAttribute('viewBox', '0 0 100 ' + ceiling);
+    plot.setAttribute('preserveAspectRatio', 'none');
+    plot.setAttribute('aria-hidden','true');
+    let y = ceiling;
+    for (const [key, amount] of Object.entries(segments)) {
+      y -= amount;
+      const rect = document.createElementNS(plot.namespaceURI,'rect');
+      for (const [attr,value] of Object.entries({class:key,x:0,y,width:100,height:amount})) {
+        rect.setAttribute(attr, value);
+      }
+      plot.append(rect);
+    }
+    const name = document.createElement('span');
+    name.textContent = label(tokens);
+    button.append(plot, name);
+    button.onclick = () => { $('ctx').value = i; render(); };
+    return button;
+  });
+  // Use the same vertical scale for the reference rule and every column.
+  const axis = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  axis.setAttribute('class','axis');
+  axis.setAttribute('aria-hidden','true');
+  const rule = (value, title) => {
+    const y = 100 * (1 - value / ceiling) + '%';
+    const line = document.createElementNS(axis.namespaceURI,'line');
+    line.setAttribute('x1',0);
+    line.setAttribute('x2','100%');
+    line.setAttribute('y1',y);
+    line.setAttribute('y2',y);
+    const text = document.createElementNS(axis.namespaceURI,'text');
+    text.setAttribute('y',y);
+    text.setAttribute('dy',-6);
+    text.textContent = title;
+    axis.append(line,text);
+  };
+  rule(capacity, ram() + ' GiB');
+  chart.replaceChildren(...buttons, axis);
+  if (focused) buttons[+$('ctx').value].focus({preventScroll:true});
 }
 function showModels(ctx) {
   const rows = compare(ram(), ctx, reserve());
-  $('comparisonSettings').textContent = ram() + ' GiB Mac · ' + number(ctx) + ' tokens · ' + reserve() + ' GiB reserved';
+  $('comparisonSettings').textContent = ram() + ' GiB Mac · ' + number(ctx) + ' tokens · ' + reserve() + ' GiB reserved · Q4_K_M Instruct';
   $('comparisonRows').replaceChildren(...rows.map(row => {
     const tr = document.createElement('tr');
     const title = document.createElement('th');
@@ -81,7 +125,14 @@ function showModels(ctx) {
       mib(Math.abs(row.headroom)) + (row.headroom < 0 ? ' over' : ' left');
     const largest = document.createElement('td');
     largest.textContent = row.comfortableContext === null ? 'None' : label(row.comfortableContext);
-    tr.append(title, gap, largest);
+    const cell = text => {
+      const td = document.createElement('td');
+      td.className = 'wide';
+      td.textContent = text;
+      return td;
+    };
+    const sample = estimate(row.model, ram(), Math.min(ctx,row.model.maxContext), reserve());
+    tr.append(title, cell(mib(sample.weights)), cell(row.headroom === null ? '—' : mib(sample.cache)), gap, largest);
     return tr;
   }));
 }
@@ -91,29 +142,28 @@ function render() {
   const x = estimate(model, ram(), ctx, reserve());
   const gap = x.headroom;
   const state = gap < 0 ? 'over' : gap < 512 ? 'close' : 'fits';
-  const headline = mib(Math.abs(gap)) + (gap < 0 ? ' over budget' : ' left');
+  const headline = margin(gap);
   $('copied').textContent = '';
   $('tokens').textContent = number(ctx) + ' tokens';
   $('ctx').setAttribute('aria-valuetext', $('tokens').textContent);
   $('verdict').textContent = headline;
-  $('verdict').className = state;
-  $('summary').textContent = mib(x.total) + ' estimated for the model and runtime, with ' + x.reserve/1024 + ' GiB set aside.';
+  $('state').className = state;
+  $('state').textContent = {over:'Over limit',close:'Tight fit',fits:'Within budget'}[state];
+  $('summary').textContent = mib(x.total + x.reserve) + ' of ' + mib(ram()*1024) + ' including your reserve';
   draw(x);
   showModels(ctx);
-  $('totalLabel').textContent = 'Total with reserve';
-  $('total').textContent = mib(x.total + x.reserve);
   const lower = contexts.findLast(n => n < ctx && estimate(model, ram(), n, reserve()).headroom >= 512);
   $('try').hidden = true;
   if (state === 'fits') {
-    $('suggestion').textContent = 'This looks workable on paper. Set aside more memory if you have other apps open.';
+    $('suggestion').textContent = 'This estimate assumes a full FP16 cache. Allow more space for other apps if you usually keep them open.';
+  } else if (lower) {
+    const space = estimate(model, ram(), lower, reserve()).headroom;
+    $('suggestion').textContent = 'At ' + number(lower) + ' tokens you’d have ' + mib(space) + ' left.';
+    $('try').hidden = false;
+    $('try').textContent = 'Use ' + label(lower) + ' context';
+    $('try').onclick = () => { setContext(lower); render(); $('ctx').focus(); };
   } else {
-    $('suggestion').textContent = (state === 'over' ? 'This setup exceeds your budget.' : 'That’s a tight fit. Even a small change in memory use could push it over.') +
-      (lower ? ' A shorter context frees up memory.' : ' Try a smaller model.');
-    if (lower) {
-      $('try').hidden = false;
-      $('try').textContent = 'Try ' + number(lower) + ' tokens →';
-      $('try').onclick = () => { setContext(lower); render(); $('ctx').focus(); };
-    }
+    $('suggestion').textContent = 'Even the shortest context leaves less than 512 MiB. Compare smaller models below.';
   }
   const hash = fragment(model, ram(), ctx, reserve());
   shareURL = 'https://rishixgamer.github.io/slipstream-mac/' + hash;
@@ -142,7 +192,7 @@ $('file').onchange = async () => {
     $('model').querySelector('[value="custom"]')?.remove();
     $('model').add(new Option(model.name + ' · ' + mib(Math.ceil(model.bytes / 1048576)), 'custom'));
     $('model').value = 'custom';
-    note('Using local metadata. No file or filename was sent.');
+    note('Using the header from your local file.');
     setContext(target);
     render();
   } catch (error) {
@@ -150,10 +200,14 @@ $('file').onchange = async () => {
   }
 };
 async function copy(text, message) {
+  clearTimeout(noticeTimer);
   const current = copyText;
   try {
     await navigator.clipboard.writeText(text);
-    if (current === copyText) $('copied').textContent = message;
+    if (current === copyText) {
+      $('copied').textContent = message;
+      noticeTimer = setTimeout(() => { $('copied').textContent = ''; }, 2500);
+    }
   } catch {
     if (current === copyText) $('copied').textContent = text;
   }
@@ -180,15 +234,11 @@ function showSection() {
     return;
   }
   const id = location.hash.slice(1);
-  if (id === 'example' || id === 'method' || id === 'compare') {
+  if (['example','method','walkthrough','privacy'].includes(id)) {
     $(id).open = true;
     $(id).scrollIntoView();
   }
 }
 window.addEventListener('hashchange', showSection);
-for (const id of ['method', 'compare']) {
-  document.querySelector('a[href="#' + id + '"]').addEventListener('click', () => {
-    $(id).open = true;
-  });
-}
+document.querySelector('a[href="#method"]').addEventListener('click', () => { $('method').open = true; });
 showSection();
