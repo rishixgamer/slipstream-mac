@@ -14,8 +14,8 @@
 <meta property="og:image" content="https://rishixgamer.github.io/slipstream-mac/media/context.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css?v=2">
-<script type="module" src="app.mjs?v=2"></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script type="module" src="app.mjs?v=3"></script>
 </head>
 <body>
 <header>
@@ -26,7 +26,7 @@
   <section class="intro">
     <div class="tag">Apple silicon <span>/</span> GGUF memory planner</div>
     <h1>Will this model fit <em>my Mac?</em></h1>
-    <p>Try a sample or choose a local GGUF. The estimate runs in your browser.</p>
+    <p>Try a sample or choose a local GGUF. The estimate runs in your browser. <a href="#compare">Compare all six models</a></p>
   </section>
   <noscript>This calculator needs JavaScript. See the worked example in the <a href="https://github.com/rishixgamer/slipstream-mac">README</a>.</noscript>
   <section class="tool" aria-label="Memory calculator">
@@ -67,6 +67,21 @@
       <button class="link" type="button" id="try" hidden></button>
     </div>
   </section>
+  <div class="response">
+    <span>Would you load it, shorten the context, or choose another model?</span>
+    <div><a href="https://github.com/rishixgamer/slipstream-mac/issues/1">Reply on GitHub</a><span aria-hidden="true"> · </span><a href="mailto:rishihaldar@umass.edu?subject=Slipstream%20calculator%20feedback">Email privately</a></div>
+  </div>
+  <details id="compare">
+    <summary>Compare all six models on this Mac</summary>
+    <p id="comparisonSettings"></p>
+    <table aria-describedby="limits">
+      <caption>Estimated margins for Q4_K_M Instruct files</caption>
+      <thead><tr><th scope="col">Model</th><th scope="col">Margin</th><th scope="col">Largest window*</th></tr></thead>
+      <tbody id="comparisonRows"></tbody>
+    </table>
+    <p id="limits">* The largest slider setting that leaves at least 512 MiB beyond your reserve. That cushion is a rule of thumb. “Above limit” means the file declares a shorter context than the one you chose.</p>
+    <p>Choose a model to try it. If your current context isn’t available, we’ll use the closest lower setting where possible.</p>
+  </details>
   <section class="invite" id="walkthrough">
     <div>
       <h2>Run local models on a Mac?</h2>
@@ -83,7 +98,7 @@
   <details id="method">
     <summary>How does the estimate work?</summary>
     <p>We start with the size of the GGUF file. A longer conversation needs more space to remember earlier tokens. That space is the key/value (KV) cache. We estimate a full window at FP16 precision, rounded up to the next 256-token block, and add a workspace allowance of 1,024 MiB plus 1 MiB per 64 tokens.</p>
-    <p>The default reserve is the larger of 2 GiB or one eighth of your Mac’s memory. Increase it if you have other apps open. Your browser can’t read live memory pressure. Actual use varies with the model, backend, cache precision, batch size and other apps. A positive margin doesn’t guarantee a successful load.</p>
+    <p>An estimated margin below 512 MiB triggers a caution. The default reserve is the larger of 2 GiB or one eighth of your Mac’s memory. Increase it if you have other apps open. Your browser can’t read live memory pressure. Actual use varies with the model, backend, cache precision, batch size and other apps. A positive margin doesn’t guarantee a successful load.</p>
     <p>All samples use Q4_K_M files. You can also try a supported single-file dense Qwen2 or Llama GGUF. We can’t predict model quality or runtime compatibility. <a href="https://github.com/rishixgamer/slipstream-mac#how-the-estimate-works">See the math and limits</a>.</p>
   </details>
   <details>

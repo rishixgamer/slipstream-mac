@@ -10,6 +10,8 @@ I'm building Slipstream to run local language models on Apple silicon. The first
 
 ## Try it
 
+[Compare all six models](https://rishixgamer.github.io/slipstream-mac/#compare) with the same memory and context. The largest window shown for each is the last slider setting that leaves at least 512 MiB beyond your reserve. This is a rule of thumb for the calculator.
+
 1. Pick your Mac's unified memory and a sample. You can also choose a local GGUF file.
 2. Set the context length you plan to use. If you keep other apps open, increase the amount set aside for them.
 3. Look at the margin. If it's tight, try a shorter context or a smaller model.
@@ -18,6 +20,8 @@ I'm building Slipstream to run local language models on Apple silicon. The first
 Your browser reads up to the first 16 MiB of a selected file to inspect the metadata and tensor directory. It never uploads the file or runs the model. Preset links keep settings in the URL fragment, which the browser omits from its request to the site. This project has no analytics. GitHub Pages serves the site.
 
 ## Show me where the estimate falls short
+
+Got a minute? Open the [8 GB example](https://rishixgamer.github.io/slipstream-mac/#fit/q7/8/8192/2), pick your Mac's memory and move the slider one step. [Tell me what you'd do next](https://github.com/rishixgamer/slipstream-mac/issues/1). Would you load it, shorten the context, or switch models?
 
 I'm Rishi Haldar, a CS student at UMass Amherst. I'm looking for five people who ran a local model on Apple silicon in the last month. I'm especially interested in 8 or 16 GB Macs. Where do you get stuck when you pick a model? What would make you switch from your current app?
 

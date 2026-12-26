@@ -1,3 +1,4 @@
+import { compare } from './compare.mjs';
 import { models, estimate, readGGUF } from './fit.mjs';
 import { contextsFor, reservesFor, ramChoices, parseFragment, fragment } from './scenario.mjs';
 
@@ -21,7 +22,7 @@ function setContext(target) {
   $('ctx').disabled = contexts.length === 1;
   $('ctx').value = Math.max(0, contexts.findLastIndex(n => n <= target));
   $('low').textContent = label(contexts[0]);
-  $('high').textContent = label(top);
+  $('high').textContent = label(contexts.at(-1));
 }
 function note(text, error = false) {
   $('fileNote').textContent = text;
@@ -50,6 +51,41 @@ function draw(x) {
   $('excess').setAttribute('x', ram() * 1024 * scale);
   $('excess').setAttribute('width', Math.max(0, -x.headroom * scale));
 }
+function showModels(ctx) {
+  const rows = compare(ram(), ctx, reserve());
+  $('comparisonSettings').textContent = ram() + ' GiB Mac · ' + number(ctx) + ' tokens · ' + reserve() + ' GiB reserved';
+  $('comparisonRows').replaceChildren(...rows.map(row => {
+    const tr = document.createElement('tr');
+    const title = document.createElement('th');
+    title.scope = 'row';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'link';
+    button.textContent = row.model.name;
+    if (row.model.id === model.id) {
+      button.setAttribute('aria-current', 'true');
+      tr.className = 'chosen';
+    }
+    const available = contextsFor(row.model);
+    const target = available.findLast(n => n <= ctx) ?? available[0];
+    button.setAttribute('aria-label', 'Try ' + row.model.name + ' at ' + number(target) + ' tokens');
+    button.onclick = () => {
+      preset(row.model.id, target);
+      $('model').focus();
+      document.querySelector('.tool').scrollIntoView({ block: 'start' });
+    };
+    title.append(button);
+    const gap = document.createElement('td');
+    gap.className = row.headroom === null ? 'limit' : row.headroom < 0 ? 'over' : row.headroom < 512 ? 'close' : 'fits';
+    gap.textContent = row.headroom === null ? 'Above limit' :
+      mib(Math.abs(row.headroom)) + (row.headroom < 0 ? ' over' : ' left');
+    const largest = document.createElement('td');
+    largest.textContent = row.comfortableContext === null ? 'None' : label(row.comfortableContext);
+    tr.append(title, gap, largest);
+    return tr;
+  }));
+}
+
 function render() {
   const ctx = contexts[+$('ctx').value];
   const x = estimate(model, ram(), ctx, reserve());
@@ -63,6 +99,7 @@ function render() {
   $('verdict').className = state;
   $('summary').textContent = mib(x.total) + ' estimated for the model and runtime, with ' + x.reserve/1024 + ' GiB set aside.';
   draw(x);
+  showModels(ctx);
   $('totalLabel').textContent = 'Total with reserve';
   $('total').textContent = mib(x.total + x.reserve);
   const lower = contexts.findLast(n => n < ctx && estimate(model, ram(), n, reserve()).headroom >= 512);
@@ -143,13 +180,15 @@ function showSection() {
     return;
   }
   const id = location.hash.slice(1);
-  if (id === 'example' || id === 'method') {
+  if (id === 'example' || id === 'method' || id === 'compare') {
     $(id).open = true;
     $(id).scrollIntoView();
   }
 }
 window.addEventListener('hashchange', showSection);
-document.querySelector('a[href="#method"]').addEventListener('click', () => {
-  $('method').open = true;
-});
+for (const id of ['method', 'compare']) {
+  document.querySelector('a[href="#' + id + '"]').addEventListener('click', () => {
+    $(id).open = true;
+  });
+}
 showSection();
