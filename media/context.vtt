@@ -1,0 +1,11 @@
+WEBVTT
+
+00:00:00.650 --> 00:00:04.240 line:18%
+On an 8 GiB Mac, this model barely fits at 8K.
+
+00:00:04.680 --> 00:00:07.630 line:18%
+Double the context and the file size stays the same.
+
+00:00:08.050 --> 00:00:11.550 line:18%
+The larger cache and workspace
+push the estimate over budget.

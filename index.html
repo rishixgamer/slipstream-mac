@@ -87,7 +87,9 @@
     </details>
     <details id="example">
       <summary>Example on an 8 GiB Mac</summary>
-      <video controls muted playsinline preload="none" poster="media/context.png?v=4" aria-label="Comparison of memory at 8K and 16K tokens" src="media/context.mp4?v=4"></video>
+      <video controls playsinline preload="none" poster="media/context.png?v=4" aria-label="Comparison of memory at 8K and 16K tokens" src="media/context.mp4?v=5">
+        <track kind="captions" src="media/context.vtt" srclang="en" label="English">
+      </video>
       <p>Qwen2.5 Coder 7B leaves 77 MiB free at <a href="#fit/q7/8/8192/2">8,192 tokens</a> with 2 GiB reserved. At <a href="#fit/q7/8/16384/2">16,384 tokens</a>, the cache needs another 448 MiB and the workspace grows by 128 MiB. That puts the estimate 499 MiB over budget.</p>
     </details>
     <details id="privacy">
