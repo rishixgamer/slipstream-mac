@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self'; media-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Will this GGUF fit my Mac? · Slipstream</title>
+<meta name="description" content="Estimate how much memory a GGUF needs on Apple silicon. Change the context length or check a local file in your browser. Nothing gets uploaded.">
+<meta property="og:title" content="Will this GGUF fit my Mac?">
+<meta property="og:description" content="Try a sample model or check your own GGUF. See what changes when you double the context window.">
+<meta property="og:url" content="https://rishixgamer.github.io/slipstream-mac/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://rishixgamer.github.io/slipstream-mac/media/context.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img src="mark.svg" width="33" height="28" alt="">Slipstream</a>
+  <nav aria-label="Site"><a class="help" href="#method">How it works</a><a class="help" href="#walkthrough">Volunteer</a><a class="git" href="https://github.com/rishixgamer/slipstream-mac"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.1 6.4 7 .9-5 5 1.1 7L12 18l-6.2 3.3 1.1-7-5-5 7-.9z"/></svg>Star on GitHub</a></nav>
+</header>
+<main>
+  <section class="intro">
+    <div class="tag">Apple silicon <span>/</span> GGUF memory planner</div>
+    <h1>Will this model fit <em>my Mac?</em></h1>
+    <p>Try a sample or choose a local GGUF. The estimate runs in your browser.</p>
+  </section>
+  <noscript>This calculator needs JavaScript. See the worked example in the <a href="https://github.com/rishixgamer/slipstream-mac">README</a>.</noscript>
+  <section class="tool" aria-label="Memory calculator">
+    <div class="controls">
+      <div class="line"><label for="model">Model</label><button id="open" class="link" type="button">Choose a GGUF file</button></div>
+      <input type="file" id="file" accept=".gguf" hidden>
+      <select id="model"><option value="q7">Qwen2.5 Coder 7B · Q4_K_M</option><option value="q15">Qwen2.5 Coder 1.5B · Q4_K_M</option></select>
+      <p class="small" id="fileNote" role="status">Files stay on your device. We read up to 16 MiB locally.</p>
+      <label for="ram">Unified memory</label>
+      <select id="ram" aria-label="Mac unified memory"></select>
+      <div class="line"><label for="ctx">Context length</label><output id="tokens" for="ctx"></output></div>
+      <input id="ctx" type="range" min="0" max="7" step="1" value="3">
+      <div class="ends"><span id="low"></span><span id="high"></span></div>
+      <div class="line reserve"><label for="reserve">Set aside for macOS and apps</label><select id="reserve"></select></div>
+      <div class="actions"><button class="link" type="button" id="reset">Reset</button><button class="link" type="button" id="copy">Copy estimate</button></div>
+      <div role="status" id="copied"></div>
+    </div>
+    <div class="results">
+      <div class="result-title">Estimated memory budget</div>
+      <div role="status" aria-atomic="true" id="live">
+        <h2 id="verdict">Calculating…</h2>
+        <p id="summary"></p>
+      </div>
+      <svg id="bar" viewBox="0 0 500 32" preserveAspectRatio="none" aria-hidden="true">
+        <defs><clipPath id="round"><rect x="0" y="0" width="500" height="32" rx="6"/></clipPath></defs>
+        <g clip-path="url(#round)"><rect width="500" height="32" fill="#293443"/>
+        <rect class="weights" height="32"/><rect class="cache" height="32"/><rect class="scratch" height="32"/><rect class="os" height="32"/>
+        <rect id="excess" height="32" fill="#ffac73"/></g>
+      </svg>
+      <dl>
+        <div><dt><i class="weights"></i>Model weights</dt><dd id="weights"></dd></div>
+        <div><dt><i class="cache"></i>Context (KV cache)</dt><dd id="cache"></dd></div>
+        <div><dt><i class="scratch"></i>Runtime workspace</dt><dd id="scratch"></dd></div>
+        <div><dt><i class="os"></i>macOS and apps</dt><dd id="os"></dd></div>
+        <div class="sum"><dt id="totalLabel">Total</dt><dd id="total"></dd></div>
+      </dl>
+      <p id="suggestion"></p>
+      <button class="link" type="button" id="try" hidden></button>
+    </div>
+  </section>
+  <section class="invite" id="walkthrough">
+    <div>
+      <h2>Run local models on a Mac?</h2>
+      <p>I’m Rishi, a CS student at UMass Amherst building Slipstream to run local models on a Mac. I’m looking for five people who used a local model on Apple silicon in the last month, especially on an 8 or 16 GB Mac. Could you spare 15 minutes to tell me where this estimate gets confusing and what would make you switch apps?</p>
+      <p>I’ll share my screen with a sample model. You won’t install anything or share files. I won’t record the call. I’ll take coded notes only with your permission and delete them within 30 days.</p>
+    </div>
+    <div class="reply"><a class="button" href="mailto:rishihaldar@umass.edu?subject=Slipstream%20walkthrough&amp;body=Hi%20Rishi%2C%20I%27d%20like%20to%20try%20the%2015-minute%20walkthrough.%20I%20usually%20run%20local%20models%20with%20">Volunteer by email ↗</a><a class="small" href="mailto:rishihaldar@umass.edu">rishihaldar@umass.edu</a></div>
+  </section>
+  <details id="example">
+    <summary>Watch what changes at 16K tokens (14 seconds)</summary>
+    <video controls muted playsinline preload="none" poster="media/context.png" aria-label="Qwen2.5 Coder 7B memory estimate at two context lengths" src="media/context.mp4"></video>
+    <p>On an 8 GiB Mac with 2 GiB set aside, the 7B sample leaves 77 MiB at 8,192 tokens. At 16,384 tokens it goes 499 MiB over budget. The file stays the same size. The cache and runtime workspace grow.</p>
+  </details>
+  <details id="method">
+    <summary>How does the estimate work?</summary>
+    <p>We start with the size of the GGUF file. A longer conversation needs more space to remember earlier tokens. That space is the key/value (KV) cache. We estimate a full window at FP16 precision, rounded up to the next 256-token block, and add a workspace allowance of 1,024 MiB plus 1 MiB per 64 tokens.</p>
+    <p>The default reserve is the larger of 2 GiB or one eighth of your Mac’s memory. Increase it if you have other apps open. Your browser can’t read live memory pressure. Actual use varies with the model, backend, cache precision, batch size and other apps. A positive margin doesn’t guarantee a successful load.</p>
+    <p>The samples use Qwen2.5 Coder Instruct Q4_K_M files. You can also try a supported single-file dense Qwen2 or Llama GGUF. The calculator checks metadata, not model quality or runtime compatibility. <a href="https://github.com/rishixgamer/slipstream-mac#how-the-estimate-works">See the math and limits</a>.</p>
+  </details>
+  <details>
+    <summary>What leaves my browser?</summary>
+    <p>GitHub Pages serves this site. The calculator has no analytics and never uploads a file or sends your settings. Copy estimate puts a text summary on your clipboard only when you ask. To give feedback, email me without attaching files, logs or private code.</p>
+  </details>
+</main>
+<footer><span>Slipstream · The Mac app is in private development.</span><a href="https://github.com/rishixgamer/slipstream-mac">Source on GitHub ↗</a></footer>
+</body>
+</html>
