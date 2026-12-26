@@ -100,3 +100,4 @@ footer a{flex-shrink:0}
 
 video{display:block;width:100%;border-radius:12px;margin:20px auto;max-width:840px}
 input[type=range]:focus-visible{outline-offset:1px;border-radius:5px}
+.actions{gap:9px;flex-wrap:wrap}.actions button{min-height:30px}#copied{white-space:pre-line}

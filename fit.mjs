@@ -1,8 +1,12 @@
-// Qwen2.5 Coder Instruct Q4_K_M. Byte counts and dimensions come from
-// the two single-file GGUFs pinned in Slipstream's v0.27 model report.
+// Single-file Instruct Q4_K_M presets from the Slipstream v0.27 report
+// (first two) and bartowski's GGUF headers (remaining four). See README.
 export const models = [
   { id: 'q7', name: 'Qwen2.5 Coder 7B', bytes: 4683073536, maxContext: 131072, layers: 28, kvHeads: 4, headDim: 128 },
   { id: 'q15', name: 'Qwen2.5 Coder 1.5B', bytes: 1117320768, maxContext: 32768, layers: 28, kvHeads: 2, headDim: 128 },
+  { id: 'l3', name: 'Llama 3.2 3B', bytes: 2019377696, maxContext: 131072, layers: 28, kvHeads: 8, headDim: 128 },
+  { id: 'l8', name: 'Llama 3.1 8B', bytes: 4920739232, maxContext: 131072, layers: 32, kvHeads: 8, headDim: 128 },
+  { id: 'q14', name: 'Qwen2.5 Coder 14B', bytes: 8988111072, maxContext: 32768, layers: 48, kvHeads: 8, headDim: 128 },
+  { id: 'q32', name: 'Qwen2.5 Coder 32B', bytes: 19851336672, maxContext: 32768, layers: 64, kvHeads: 8, headDim: 128 },
 ];
 
 const MiB = 2 ** 20;

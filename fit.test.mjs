@@ -18,6 +18,25 @@ test('the 1.5B preset matches the 48 GiB rehearsal with 8,176 MiB reserved', () 
   });
 });
 
+test('the additional GGUF presets match Slipstream at 16K on a 16 GiB Mac', () => {
+  // Reference budgets from compat_v14.memory with each model's own header.
+  for (const [id, bytes, limit, weights, cache, headroom] of [
+    ['l3', 2019377696, 131072, 1926, 1792, 9338],
+    ['l8', 4920739232, 131072, 4693, 2048, 6315],
+    ['q14', 8988111072, 32768, 8572, 3072, 1412],
+    ['q32', 19851336672, 32768, 18932, 4096, -9972],
+  ]) {
+    const model = models.find(m => m.id === id);
+    assert.equal(model.bytes, bytes);
+    assert.equal(model.maxContext, limit);
+    assert.deepEqual(estimate(model, 16, 16384), {
+      weights, cache, scratch: 1280, reserve: 2048, total: weights + cache + 1280, headroom,
+    });
+    assert.doesNotThrow(() => estimate(model, 16, limit));
+    assert.throws(() => estimate(model, 16, limit + 1));
+  }
+});
+
 test('round up incomplete cache pages, scratch blocks and reserve fractions', () => {
   assert.equal(estimate(seven, 32, 4097).cache, 238);
   assert.equal(estimate(seven, 32, 4097).scratch, 1089);

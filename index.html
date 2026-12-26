@@ -14,8 +14,8 @@
 <meta property="og:image" content="https://rishixgamer.github.io/slipstream-mac/media/context.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css">
-<script type="module" src="app.mjs"></script>
+<link rel="stylesheet" href="style.css?v=2">
+<script type="module" src="app.mjs?v=2"></script>
 </head>
 <body>
 <header>
@@ -41,7 +41,7 @@
       <input id="ctx" type="range" min="0" max="7" step="1" value="3">
       <div class="ends"><span id="low"></span><span id="high"></span></div>
       <div class="line reserve"><label for="reserve">Set aside for macOS and apps</label><select id="reserve"></select></div>
-      <div class="actions"><button class="link" type="button" id="reset">Reset</button><button class="link" type="button" id="copy">Copy estimate</button></div>
+      <div class="actions"><button class="link" type="button" id="reset">Reset</button><button class="link" type="button" id="share" hidden>Copy link</button><button class="link" type="button" id="copy">Copy estimate</button></div>
       <div role="status" id="copied"></div>
     </div>
     <div class="results">
@@ -78,17 +78,17 @@
   <details id="example">
     <summary>Watch what changes at 16K tokens (14 seconds)</summary>
     <video controls muted playsinline preload="none" poster="media/context.png" aria-label="Qwen2.5 Coder 7B memory estimate at two context lengths" src="media/context.mp4"></video>
-    <p>On an 8 GiB Mac with 2 GiB set aside, the 7B sample leaves 77 MiB at 8,192 tokens. At 16,384 tokens it goes 499 MiB over budget. The file stays the same size. The cache and runtime workspace grow.</p>
+    <p>On an 8 GiB Mac with 2 GiB set aside, the 7B sample leaves 77 MiB at 8,192 tokens. At <a href="#fit/q7/8/16384/2">16,384 tokens</a> it goes 499 MiB over budget. The file stays the same size. The cache and runtime workspace grow.</p>
   </details>
   <details id="method">
     <summary>How does the estimate work?</summary>
     <p>We start with the size of the GGUF file. A longer conversation needs more space to remember earlier tokens. That space is the key/value (KV) cache. We estimate a full window at FP16 precision, rounded up to the next 256-token block, and add a workspace allowance of 1,024 MiB plus 1 MiB per 64 tokens.</p>
     <p>The default reserve is the larger of 2 GiB or one eighth of your Mac’s memory. Increase it if you have other apps open. Your browser can’t read live memory pressure. Actual use varies with the model, backend, cache precision, batch size and other apps. A positive margin doesn’t guarantee a successful load.</p>
-    <p>The samples use Qwen2.5 Coder Instruct Q4_K_M files. You can also try a supported single-file dense Qwen2 or Llama GGUF. The calculator checks metadata, not model quality or runtime compatibility. <a href="https://github.com/rishixgamer/slipstream-mac#how-the-estimate-works">See the math and limits</a>.</p>
+    <p>All samples use Q4_K_M files. You can also try a supported single-file dense Qwen2 or Llama GGUF. We can’t predict model quality or runtime compatibility. <a href="https://github.com/rishixgamer/slipstream-mac#how-the-estimate-works">See the math and limits</a>.</p>
   </details>
   <details>
     <summary>What leaves my browser?</summary>
-    <p>GitHub Pages serves this site. The calculator has no analytics and never uploads a file or sends your settings. Copy estimate puts a text summary on your clipboard only when you ask. To give feedback, email me without attaching files, logs or private code.</p>
+    <p>GitHub Pages serves this site. The calculator has no analytics and never uploads a file or sends your settings. Copy link includes the preset, memory, context and reserve. It’s only available for sample models. Copy estimate copies the numbers and model family without your filename. To give feedback, email me without attaching files, logs or private code.</p>
   </details>
 </main>
 <footer><span>Slipstream · The Mac app is in private development.</span><a href="https://github.com/rishixgamer/slipstream-mac">Source on GitHub ↗</a></footer>

@@ -1,26 +1,22 @@
 import { models, estimate, readGGUF } from './fit.mjs';
+import { contextsFor, reservesFor, ramChoices, parseFragment, fragment } from './scenario.mjs';
 
 const $ = id => document.getElementById(id);
 const number = n => n.toLocaleString('en-US');
 const mib = n => number(n) + ' MiB';
-const ramChoices = [8, 12, 16, 18, 24, 32, 36, 48, 64, 96, 128, 192, 256, 512];
-const steps = [1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072];
 const label = n => n % 1024 === 0 ? n / 1024 + 'K' : number(n);
 const fileHint = 'Files stay on your device. We read up to 16 MiB locally.';
 const ram = () => Number($('ram').value);
 const reserve = () => Number($('reserve').value);
-let model = models[0], contexts, copyText, generation = 0;
+let model = models[0], contexts, copyText, shareURL, generation = 0;
+$('model').replaceChildren(...models.map(m => new Option(m.name + ' · Q4_K_M', m.id)));
 for (const size of ramChoices) $('ram').add(new Option(size + ' GiB', size));
 
 function setReserve() {
-  const floor = Math.max(2, ram() / 8);
-  const opts = new Set([floor, ...[3, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64, 96, 128].filter(n => n > floor && n < ram())]);
-  $('reserve').replaceChildren(...Array.from(opts, n => new Option(n + ' GiB', n)));
+  $('reserve').replaceChildren(...reservesFor(ram()).map(n => new Option(n + ' GiB', n)));
 }
 function setContext(target) {
-  const top = Math.min(model.maxContext, 131072);
-  contexts = [...new Set([...steps.filter(n => n <= top), top])];
-  if (contexts[0] > 128 && contexts.length === 1) contexts.unshift(128);
+  contexts = contextsFor(model);
   $('ctx').max = contexts.length - 1;
   $('ctx').disabled = contexts.length === 1;
   $('ctx').value = Math.max(0, contexts.findLastIndex(n => n <= target));
@@ -82,10 +78,13 @@ function render() {
       $('try').onclick = () => { setContext(lower); render(); $('ctx').focus(); };
     }
   }
+  const hash = fragment(model, ram(), ctx, reserve());
+  shareURL = 'https://rishixgamer.github.io/slipstream-mac/' + hash;
+  $('share').hidden = !hash;
   const name = model.name + (model.id === 'custom' ? ' (' + mib(x.weights) + ' file)' : ' Instruct Q4_K_M');
   copyText = 'Slipstream estimate · ' + name + ' · ' + ram() + ' GiB Mac · ' + number(ctx) +
     ' tokens\n' + mib(x.weights) + ' weights + ' + mib(x.cache) + ' KV cache + ' + mib(x.scratch) +
-    ' workspace + ' + mib(x.reserve) + ' reserve. ' + headline + '.\nhttps://rishixgamer.github.io/slipstream-mac/';
+    ' workspace + ' + mib(x.reserve) + ' reserve. ' + headline + '.\n' + shareURL;
 }
 $('model').onchange = () => preset($('model').value, contexts[+$('ctx').value]);
 $('ram').onchange = () => { setReserve(); render(); };
@@ -113,15 +112,17 @@ $('file').onchange = async () => {
     if (seq === generation) note(error.message + ' Still showing the previous selection.', true);
   }
 };
-$('copy').onclick = async () => {
-  const text = copyText;
+async function copy(text, message) {
+  const current = copyText;
   try {
     await navigator.clipboard.writeText(text);
-    if (text === copyText) $('copied').textContent = 'Estimate copied.';
+    if (current === copyText) $('copied').textContent = message;
   } catch {
-    if (text === copyText) $('copied').textContent = text;
+    if (current === copyText) $('copied').textContent = text;
   }
-};
+}
+$('copy').onclick = () => copy(copyText, 'Estimate copied.');
+$('share').onclick = () => copy(shareURL, 'Link copied. It opens this preset with your settings.');
 function reset() {
   $('ram').value = '8';
   setReserve();
@@ -132,6 +133,15 @@ reset();
 
 // Open the example and method when someone follows a direct link.
 function showSection() {
+  const settings = parseFragment(location.hash);
+  if (settings) {
+    $('ram').value = settings.ram;
+    setReserve();
+    $('reserve').value = settings.reserve;
+    preset(settings.model.id, settings.context);
+    document.querySelector('.tool').scrollIntoView({ block: 'nearest' });
+    return;
+  }
   const id = location.hash.slice(1);
   if (id === 'example' || id === 'method') {
     $(id).open = true;
